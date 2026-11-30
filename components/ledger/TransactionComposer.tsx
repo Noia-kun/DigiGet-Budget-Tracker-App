@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import {
   dateKey,
+  CURRENCIES,
   currencySymbol,
   type Category,
   type Transaction,
@@ -45,7 +46,8 @@ export function TransactionComposer({
   const [date, setDate] = useState(editing?.date ?? dateKey());
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const entryCurrency = editing?.currency ?? currency;
+  const [entryCurrency, setEntryCurrency] = useState(editing?.currency ?? currency);
+  const [pickingCurrency, setPickingCurrency] = useState(false);
   const dateValue = new Date(`${date}T12:00:00`);
   const dateLabel = Number.isNaN(dateValue.getTime())
     ? date
@@ -191,9 +193,17 @@ export function TransactionComposer({
           <View>
             <Text style={styles.fieldLabel}>Amount</Text>
             <View style={styles.amountWrap}>
-              <Text style={{ color: C.green, fontSize: 28, fontWeight: "700" }}>
-                {currencySymbol(entryCurrency)}
-              </Text>
+              <Pressable
+                onPress={() => setPickingCurrency(!pickingCurrency)}
+                accessibilityRole="button"
+                accessibilityLabel={`Currency ${entryCurrency}. Change`}
+                style={styles.currencyPill}
+              >
+                <Text style={{ color: C.green, fontSize: 24, fontWeight: "700" }}>
+                  {currencySymbol(entryCurrency)}
+                </Text>
+                <Icon name="chevron-down" size={14} color={C.green} />
+              </Pressable>
               <TextField
                 value={amount}
                 onChangeText={(text: string) => {
@@ -206,6 +216,38 @@ export function TransactionComposer({
                 style={styles.amountInput}
               />
             </View>
+            {pickingCurrency && (
+              <View style={[styles.categories, { marginTop: 10 }]}>
+                {CURRENCIES.map((value) => (
+                  <Pressable
+                    key={value}
+                    onPress={() => {
+                      setEntryCurrency(value);
+                      setPickingCurrency(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: entryCurrency === value }}
+                    style={[
+                      styles.category,
+                      entryCurrency === value && {
+                        borderColor: C.green,
+                        backgroundColor: "#EAF3EC",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: "600",
+                        color: entryCurrency === value ? C.green : C.ink,
+                      }}
+                    >
+                      {value}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
           <View>
             <Text style={styles.fieldLabel}>Category</Text>
@@ -377,6 +419,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  currencyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingRight: 6,
   },
   amountInput: {
     borderWidth: 0,
