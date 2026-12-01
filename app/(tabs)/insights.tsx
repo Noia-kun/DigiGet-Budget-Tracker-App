@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ledger/Icon";
+import { BudgetEditor } from "@/components/ledger/BudgetEditor";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AppHeader,
@@ -12,6 +13,7 @@ import {
   page,
 } from "@/components/ledger/ui";
 import { useLedger } from "@/hooks/ledger-context";
+import { budgetRows } from "@/shared/budgets";
 import {
   balanceThrough,
   formatMoney,
@@ -22,8 +24,15 @@ import {
 export default function InsightsScreen() {
   const ledger = useLedger();
   const [month, setMonth] = useState(() => new Date());
+  const [editingBudgets, setEditingBudgets] = useState(false);
   const current = monthTransactions(ledger.converted, month);
   const totals = monthTotals(current);
+  const display = ledger.data.preferences.currency;
+  const rows = budgetRows(ledger.data.categories, current, display, ledger.rates);
+  const limits = Object.fromEntries(rows.map((r) => [r.category.id, r.limit]));
+  const expenseCategories = ledger.data.categories.filter(
+    (cat) => cat.kind === "expense" && !cat.archived,
+  );
   const remaining = balanceThrough(ledger.converted, month);
   const priorDate = useMemo(
     () => new Date(month.getFullYear(), month.getMonth() - 1, 1),
@@ -170,6 +179,59 @@ export default function InsightsScreen() {
           )}
         </View>
         <View style={page.card}>
+          <View style={styles.cardHeader}>
+            <Text style={page.sectionTitle}>Budgets</Text>
+            <Pressable onPress={() => setEditingBudgets(true)} accessibilityRole="button">
+              <Text style={{ color: C.green, fontWeight: "700", fontSize: 13 }}>
+                {rows.length ? "Edit" : "Set budgets"}
+              </Text>
+            </Pressable>
+          </View>
+          {rows.length ? (
+            rows.map(({ category, spent, limit, ratio }) => {
+              const over = spent > limit;
+              const color = over ? C.coral : ratio >= 0.8 ? C.gold : C.green;
+              return (
+                <View key={category.id} style={{ marginTop: 14 }}>
+                  <View style={styles.cardHeader}>
+                    <Text style={{ color: C.ink, fontSize: 13, fontWeight: "700" }}>
+                      {category.name}
+                    </Text>
+                    <Text
+                      style={{
+                        color: over ? C.coral : C.muted,
+                        fontSize: 12,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {over
+                        ? `${formatMoney(spent - limit, display)} over`
+                        : `${formatMoney(limit - spent, display)} left`}
+                    </Text>
+                  </View>
+                  <View style={styles.barBg}>
+                    <View
+                      style={{
+                        width: `${Math.min(100, ratio * 100)}%`,
+                        height: 5,
+                        backgroundColor: color,
+                        borderRadius: 3,
+                      }}
+                    />
+                  </View>
+                  <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>
+                    {formatMoney(spent, display)} of {formatMoney(limit, display)}
+                  </Text>
+                </View>
+              );
+            })
+          ) : (
+            <Text style={[page.subtitle, { marginTop: 8 }]}>
+              Set a monthly limit for a category to see how much is left.
+            </Text>
+          )}
+        </View>
+        <View style={page.card}>
           <Text style={page.sectionTitle}>Compared with last month</Text>
           <View style={styles.compare}>
             <View style={{ flex: 1 }}>
@@ -203,10 +265,25 @@ export default function InsightsScreen() {
           )}
         </View>
       </ScrollView>
+      {editingBudgets && (
+        <BudgetEditor
+          visible
+          categories={expenseCategories}
+          currency={display}
+          limits={limits}
+          onClose={() => setEditingBudgets(false)}
+          onSave={ledger.setBudgets}
+        />
+      )}
     </SafeAreaView>
   );
 }
 const styles = StyleSheet.create({
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   overview: { backgroundColor: C.green, borderRadius: 24, padding: 21 },
   balance: {
     color: "#fff",

@@ -37,6 +37,8 @@ type LedgerContextValue = {
   updatePreferences: (patch: Partial<Preferences>) => void;
   finishOnboarding: () => void;
   restartOnboarding: () => void;
+  rates: Rates;
+  setBudgets: (changes: Record<string, NonNullable<Category["budget"]> | null>) => void;
 };
 const STORAGE_KEY = "pocket-ledger.v1";
 const LedgerContext = createContext<LedgerContextValue | null>(null);
@@ -206,6 +208,20 @@ export function LedgerProvider({ children }: PropsWithChildren) {
     () => convertTransactions(data.transactions, data.preferences.currency, rates),
     [data.transactions, data.preferences.currency, rates],
   );
+  const setBudgets = useCallback(
+    (changes: Record<string, NonNullable<Category["budget"]> | null>) => {
+      const prior = latest.current;
+      const categories = prior.categories.map((c) => {
+        if (!(c.id in changes)) return c;
+        const next = { ...c };
+        delete next.budget;
+        const budget = changes[c.id];
+        return budget ? { ...next, budget } : next;
+      });
+      void writeSnapshot({ ...prior, categories });
+    },
+    [writeSnapshot],
+  );
   const value = useMemo(
     () => ({
       restoreSnapshot,
@@ -222,6 +238,8 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       updatePreferences,
       finishOnboarding,
       restartOnboarding,
+      rates,
+      setBudgets,
     }),
     [
       restoreSnapshot,
@@ -237,6 +255,8 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       updatePreferences,
       finishOnboarding,
       restartOnboarding,
+      rates,
+      setBudgets,
     ],
   );
   return (

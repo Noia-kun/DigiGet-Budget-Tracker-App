@@ -17,6 +17,7 @@ export type Category = {
   icon: string;
   builtIn?: boolean;
   archived?: boolean;
+  budget?: { cents: number; currency: string };
 };
 export type Preferences = {
   currency: string;
@@ -185,6 +186,10 @@ const isCategory = (v: unknown) => {
     typeof c.name === "string" &&
     isKind(c.kind) &&
     typeof c.color === "string" &&
+    (c.budget === undefined ||
+    (typeof c.budget?.cents === "number" &&
+    Number.isFinite(c.budget.cents) &&
+    typeof c.budget.currency === "string")) &&
     typeof c.icon === "string"
   );
 };
