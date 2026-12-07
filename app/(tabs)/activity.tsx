@@ -289,6 +289,7 @@ export default function ActivityScreen() {
             setEditing(null);
           }}
           onSave={ledger.saveTransaction}
+          onSaveRecurring={ledger.addRecurring}
         />
       )}
       <ConfirmDialog
