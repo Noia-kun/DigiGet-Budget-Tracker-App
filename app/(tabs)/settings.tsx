@@ -13,7 +13,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { AppHeader, C, ConfirmDialog, LoadingState, page, TextField } from "@/components/ledger/ui";
 import { useLedger } from "@/hooks/ledger-context";
-import { CURRENCIES, currencySymbol, type Category, type TransactionKind, type LedgerSnapshot } from "@/shared/ledger";
+import { CURRENCIES, currencySymbol, formatMoney, type Category, type TransactionKind, type LedgerSnapshot, type Recurrence } from "@/shared/ledger";
+import { FREQUENCY_LABELS } from "@/shared/recurring";
 import { exportBackup, pickBackup } from "@/lib/backup";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
   const [categoryToRemove, setCategoryToRemove] = useState<Category | null>(null);
   const [dataMessage, setDataMessage] = useState("");
   const [pendingImport, setPendingImport] = useState<LedgerSnapshot | null>(null);
+  const [ruleToStop, setRuleToStop] = useState<Recurrence | null>(null);
   const saveReminder = async (
     enabled: boolean,
     time = ledger.data.preferences.reminderTime,
@@ -492,6 +494,47 @@ export default function SettingsScreen() {
           )}
         </View>
         <View style={page.card}>
+          <Text style={page.sectionTitle}>Recurring entries</Text>
+          <Text style={[styles.rowHint, { marginTop: 3 }]}>
+            Add one with Repeat in the Add entry form. New entries appear automatically when they’re due.
+          </Text>
+          {(ledger.data.recurring ?? []).length === 0 ? (
+            <Text style={styles.tinyHint}>Nothing repeats yet.</Text>
+          ) : (
+            (ledger.data.recurring ?? []).map((rule) => (
+              <View key={rule.id} style={styles.ruleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={styles.rowTitle}>
+                    {rule.note ||
+                      ledger.data.categories.find((c) => c.id === rule.categoryId)?.name ||
+                      "Entry"}
+                  </Text>
+                  <Text style={styles.rowHint}>
+                    {rule.kind === "income" ? "+" : "−"}
+                    {formatMoney(rule.amountCents, rule.currency)} ·{" "}
+                    {FREQUENCY_LABELS[rule.frequency]} from{" "}
+                    {new Date(`${rule.startDate}T12:00:00`).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setRuleToStop(rule)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Stop repeating ${rule.note || "entry"}`}
+                  style={styles.outlineBtn}
+                >
+                  <Text style={{ color: C.coral, fontWeight: "700", fontSize: 12 }}>
+                    Stop
+                  </Text>
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+        <View style={page.card}>
           <Text style={page.sectionTitle}>Your data</Text>
           <View style={styles.settingRow}>
             <View style={{ flex: 1 }}>
@@ -561,6 +604,17 @@ export default function SettingsScreen() {
         onConfirm={removeCategory}
       />
       <ConfirmDialog
+        visible={!!ruleToStop}
+        title="Stop repeating?"
+        message="Entries already added stay in your ledger. No new ones will be added."
+        confirmLabel="Stop repeating"
+        onCancel={() => setRuleToStop(null)}
+        onConfirm={() => {
+          if (ruleToStop) ledger.stopRecurring(ruleToStop.id);
+          setRuleToStop(null);
+        }}
+      />
+      <ConfirmDialog
         visible={!!pendingImport}
         title="Replace your data?"
         message={`This replaces everything on this phone with the backup (${pendingImport?.transactions.length ?? 0} entries). Export a backup first if you want to keep your current data.`}
@@ -576,6 +630,15 @@ export default function SettingsScreen() {
   );
 }
 const styles = StyleSheet.create({
+  ruleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: C.line,
+    marginTop: 8,
+  },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",

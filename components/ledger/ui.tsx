@@ -215,6 +215,7 @@ export function TransactionRow({
           </Text>
           <Text style={{ color: C.muted, fontSize: 12, marginTop: 3 }}>
             {category?.name ?? "Other"} · {date}
+            {item.recurringId ? " · Repeats" : ""}
           </Text>
         </View>
         <Text
