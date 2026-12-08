@@ -14,9 +14,12 @@ import {
   CURRENCIES,
   currencySymbol,
   type Category,
+  type Frequency,
+  type Recurrence,
   type Transaction,
   type TransactionKind,
 } from "@/shared/ledger";
+import { FREQUENCY_LABELS } from "@/shared/recurring";
 import { C, TextField } from "@/components/ledger/ui";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
@@ -27,6 +30,7 @@ type Props = {
   editing?: Transaction | null;
   onClose: () => void;
   onSave: (item: Transaction) => void;
+  onSaveRecurring?: (rule: Omit<Recurrence, "id" | "lastRun">) => void;
 };
 
 export function TransactionComposer({
@@ -36,6 +40,7 @@ export function TransactionComposer({
   editing,
   onClose,
   onSave,
+  onSaveRecurring,
 }: Props) {
   const [kind, setKind] = useState<TransactionKind>(editing?.kind ?? "expense");
   const [amount, setAmount] = useState(
@@ -46,6 +51,7 @@ export function TransactionComposer({
   const [date, setDate] = useState(editing?.date ?? dateKey());
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [repeat, setRepeat] = useState<"none" | Frequency>("none");
   const [entryCurrency, setEntryCurrency] = useState(editing?.currency ?? currency);
   const [pickingCurrency, setPickingCurrency] = useState(false);
   const dateValue = new Date(`${date}T12:00:00`);
@@ -117,7 +123,19 @@ export function TransactionComposer({
       currency: entryCurrency,
       updatedAt: new Date().toISOString(),
     };
-    onSave(item);
+    if (repeat !== "none" && onSaveRecurring && !editing) {
+      onSaveRecurring({
+        kind,
+        amountCents: cents,
+        currency: entryCurrency,
+        categoryId: activeCategoryId,
+        note: note.trim(),
+        frequency: repeat,
+        startDate: date,
+      });
+    } else {
+      onSave(item);
+    }
     setSaved(true);
     setTimeout(onClose, 650);
   };
@@ -316,6 +334,38 @@ export function TransactionComposer({
               </Pressable>
             )}
           </View>
+          {onSaveRecurring && !editing && (
+            <View>
+              <Text style={styles.fieldLabel}>Repeat</Text>
+              <View style={styles.categories}>
+                {(["none", "weekly", "biweekly", "monthly"] as const).map((value) => (
+                  <Pressable
+                    key={value}
+                    onPress={() => setRepeat(value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: repeat === value }}
+                    style={[
+                      styles.category,
+                      repeat === value && {
+                        borderColor: C.green,
+                        backgroundColor: "#EAF3EC",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: "600",
+                        color: repeat === value ? C.green : C.ink,
+                      }}
+                    >
+                      {value === "none" ? "Does not repeat" : FREQUENCY_LABELS[value]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
           <View>
             <Text style={styles.fieldLabel}>Note (optional)</Text>
             <TextField
@@ -334,7 +384,9 @@ export function TransactionComposer({
           ) : null}
           {saved ? (
             <Text accessibilityLiveRegion="polite" style={styles.success}>
-              Saved on this phone.
+              {repeat !== "none"
+                ? "Saved. It will be added automatically each time."
+                : "Saved on this phone."}
             </Text>
           ) : null}
           <Pressable

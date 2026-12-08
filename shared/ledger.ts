@@ -8,6 +8,19 @@ export type Transaction = {
   date: string;
   updatedAt: string;
   currency?: string;
+  recurringId?: string;
+};
+export type Frequency = "weekly" | "biweekly" | "monthly";
+export type Recurrence = {
+  id: string;
+  kind: TransactionKind;
+  amountCents: number;
+  currency: string;
+  categoryId: string;
+  note: string;
+  frequency: Frequency;
+  startDate: string;
+  lastRun?: string;
 };
 export type Category = {
   id: string;
@@ -30,6 +43,7 @@ export type LedgerSnapshot = {
   preferences: Preferences;
   onboardingComplete: boolean;
   updatedAt: string;
+  recurring?: Recurrence[];
 };
 
 export const DEFAULT_CATEGORIES: Category[] = [
@@ -175,6 +189,7 @@ const isTransaction = (v: unknown) => {
     typeof t.note === "string" &&
     typeof t.date === "string" &&
     (t.currency === undefined || typeof t.currency === "string") &&
+    (t.recurringId === undefined || typeof t.recurringId === "string") &&
     typeof t.updatedAt === "string"
   );
 };
@@ -194,6 +209,22 @@ const isCategory = (v: unknown) => {
   );
 };
 
+const isRecurrence = (v: unknown) => {
+  const r = v as Partial<Recurrence> | null;
+  return (
+    !!r &&
+    typeof r.id === "string" &&
+    isKind(r.kind) &&
+    Number.isFinite(r.amountCents) &&
+    typeof r.currency === "string" &&
+    typeof r.categoryId === "string" &&
+    typeof r.note === "string" &&
+    (r.frequency === "weekly" || r.frequency === "biweekly" || r.frequency === "monthly") &&
+    typeof r.startDate === "string" &&
+    (r.lastRun === undefined || typeof r.lastRun === "string")
+  );
+};
+
 export const makeBackup = (snapshot: LedgerSnapshot) =>
   JSON.stringify({ app: "digiget", version: 1, snapshot });
 
@@ -210,6 +241,8 @@ export function parseBackup(text: string): LedgerSnapshot | null {
       s.transactions.every(isTransaction) &&
       Array.isArray(s.categories) &&
       s.categories.every(isCategory) &&
+      (s.recurring === undefined ||
+        (Array.isArray(s.recurring) && s.recurring.every(isRecurrence))) &&
       typeof p?.currency === "string" &&
       typeof p?.reminderEnabled === "boolean" &&
       typeof p?.reminderTime === "string" &&

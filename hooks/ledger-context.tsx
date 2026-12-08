@@ -3,12 +3,15 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_PREFERENCES,
   type Category,
+  dateKey,
   type LedgerSnapshot,
   type Preferences,
+  type Recurrence,
   type Transaction,
   withTransactionCurrency,
 } from "@/shared/ledger";
 import { FALLBACK_RATES, convertTransactions, type Rates } from "@/shared/rates";
+import { runRecurring } from "@/shared/recurring";
 import { STALE_MS, fetchLiveRates, loadCachedRates } from "@/lib/rates-store";
 import {
   createContext,
@@ -20,7 +23,7 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 
 type LedgerContextValue = {
   restoreSnapshot: (snapshot: LedgerSnapshot) => void;
@@ -39,6 +42,8 @@ type LedgerContextValue = {
   restartOnboarding: () => void;
   rates: Rates;
   setBudgets: (changes: Record<string, NonNullable<Category["budget"]> | null>) => void;
+  addRecurring: (rule: Omit<Recurrence, "id" | "lastRun">) => void;
+  stopRecurring: (id: string) => void;
 };
 const STORAGE_KEY = "pocket-ledger.v1";
 const LedgerContext = createContext<LedgerContextValue | null>(null);
@@ -222,6 +227,55 @@ export function LedgerProvider({ children }: PropsWithChildren) {
     },
     [writeSnapshot],
   );
+  const processRecurring = useCallback(() => {
+    const prior = latest.current;
+    if (!prior.recurring?.length) return;
+    const { created, rules } = runRecurring(
+      prior.recurring,
+      dateKey(),
+      new Date().toISOString(),
+    );
+    if (!created.length) return;
+    void writeSnapshot({
+      ...prior,
+      transactions: [...created, ...prior.transactions],
+      recurring: rules,
+    });
+  }, [writeSnapshot]);
+  useEffect(() => {
+    if (!ready) return;
+    processRecurring();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") processRecurring();
+    });
+    return () => sub.remove();
+  }, [ready, processRecurring]);
+  const addRecurring = useCallback(
+    (rule: Omit<Recurrence, "id" | "lastRun">) => {
+      const prior = latest.current;
+      const full: Recurrence = {
+        ...rule,
+        id: `rc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      };
+      const { created, rules } = runRecurring([full], dateKey(), new Date().toISOString());
+      void writeSnapshot({
+        ...prior,
+        transactions: [...created, ...prior.transactions],
+        recurring: [...(prior.recurring ?? []), ...rules],
+      });
+    },
+    [writeSnapshot],
+  );
+  const stopRecurring = useCallback(
+    (id: string) => {
+      const prior = latest.current;
+      void writeSnapshot({
+        ...prior,
+        recurring: (prior.recurring ?? []).filter((r) => r.id !== id),
+      });
+    },
+    [writeSnapshot],
+  );
   const value = useMemo(
     () => ({
       restoreSnapshot,
@@ -240,6 +294,8 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       restartOnboarding,
       rates,
       setBudgets,
+      addRecurring,
+      stopRecurring,
     }),
     [
       restoreSnapshot,
@@ -257,6 +313,8 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       restartOnboarding,
       rates,
       setBudgets,
+      addRecurring,
+      stopRecurring,
     ],
   );
   return (

@@ -203,6 +203,7 @@ export default function HomeScreen() {
             setEditing(null);
           }}
           onSave={(item) => ledger.saveTransaction(item)}
+          onSaveRecurring={ledger.addRecurring}
         />
       )}
     </SafeAreaView>
