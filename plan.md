@@ -9,6 +9,7 @@ The main experience is a dashboard with a month selector, balance/income/expense
 - **Activity:** dated transactions with search and type/category/date/amount filters. Tapping opens edit; delete requires confirmation.
 - **Insights:** selected-month summary, category breakdown, budgets and a comparison with last month.
 - **Budgets:** an optional monthly limit per expense category, stored with its currency and converted at read time.
+- **Recurring entries:** optional rules (weekly, every 2 weeks, monthly) stored with the ledger. Due entries are generated when the app opens or returns to the foreground, with fixed ids so they never duplicate. Rules are managed in Settings.
 - **Settings:** currency, notification permission/schedule, custom categories, onboarding replay.
 - **First launch:** short skippable three-step introduction and currency choice, then an empty ledger with a clear first-entry action.
 - **Currency:** PHP is the default for new installs. Each entry stores its own currency; the Settings currency is the display currency, and amounts are converted at read time with live rates (cached, with a bundled offline fallback). Stored amounts are never converted.
@@ -20,7 +21,7 @@ Daily reminders use `expo-notifications`. Permission is requested only after the
 
 ## Data and safety
 
-- One snapshot (transactions, categories, preferences, onboarding state) under `pocket-ledger.v1`.
+- One snapshot (transactions, categories with budgets, recurring rules, preferences, onboarding state) under `pocket-ledger.v1`.
 - Writes must never fail silently. A failed save has to be visible to the user.
 - Backup: export/import a validated JSON file from Settings. Planned: an optional biometric app lock.
 - Never log or transmit transaction contents.
@@ -46,6 +47,7 @@ Daily reminders use `expo-notifications`. Permission is requested only after the
 - `hooks/ledger-context.tsx` — hydration, local state and persistence
 - `shared/ledger.ts` — types, defaults, currency/date helpers, monthly summaries
 - `shared/budgets.ts` — budget progress per category
+- `shared/recurring.ts` — recurring entry scheduling
 - `app.config.ts` — app identity (`com.noiakun.digiget`, scheme `digiget`)
 - `assets/images/` — icon, splash and adaptive-icon assets
 - `shared/rates.ts` — exchange-rate fallback table and conversion helpers
@@ -66,7 +68,7 @@ Daily reminders use `expo-notifications`. Permission is requested only after the
 4. ~~Remaining balance, calendar date picker, per-entry currency~~ Done.
 5. ~~UI polish (Home, Activity, Settings, logo)~~ Done.
 6. ~~Category budgets~~ Done.
-7. Recurring entries (rent, salary, subscriptions).
+7. ~~Recurring entries (rent, salary, subscriptions)~~ Done.
 8. "Send home" entries for remittances, with rate and fee tracking.
 9. Optional biometric lock.
 10. Later: Google Play release, and accounts with sync only if needed.

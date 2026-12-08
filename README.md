@@ -8,6 +8,7 @@ A personal income and expense tracker built with Expo (SDK 58), React Native, Ty
 - Each entry can be saved in its own currency (PHP by default, plus QAR, USD, EUR, GBP, CAD, AUD, JPY). Totals are shown in the currency you select
 - Remaining balance carries over between months. Log an income entry (for example "Starting balance") for money you already have
 - Monthly budgets per category, with progress on the Insights tab
+- Recurring entries (weekly, every 2 weeks or monthly) for things like rent, salary and subscriptions, added automatically when they come due
 - Home: remaining balance, spending breakdown, recent activity and a floating Add entry button
 - Activity: search plus filters for type, category, date range and amount range
 - Custom categories (archive/restore keeps history)
@@ -39,6 +40,12 @@ Rates come from the free [Exchange Rate API](https://www.exchangerate-api.com) o
 
 Each expense category can have a monthly limit (Insights → Set budgets). A limit is stored with its currency and converted to the display currency, and it repeats every month. The Budgets card on Insights shows spent versus limit, with the amount left or over in words as well as by color.
 
+## Recurring entries
+
+Choose Repeat in the Add entry form to make an entry repeat weekly, every 2 weeks or monthly. There is no server, so due entries are added whenever the app opens or returns to the foreground, including any missed while it was closed. A start date in the past adds the missed entries right away. Each generated entry has a fixed id and each rule remembers how far it has run, so nothing is added twice and an entry you delete stays deleted. Monthly rules on the 29th to 31st use the last day of shorter months.
+
+Generated entries are normal entries (shown with "Repeats"), and editing one changes only that entry. Rules are listed under Settings → Recurring entries, where you can stop them. Entries already added stay.
+
 ## Build an APK
 
 Requires an Expo account (`npx eas-cli login`).
@@ -57,6 +64,7 @@ Open the build link on your phone to download and install the `.apk`. Use this b
 - `shared/ledger.ts` — types, default categories, currency/date/summary helpers, backup validation
 - `shared/rates.ts` — exchange-rate fallback table and conversion
 - `shared/budgets.ts` — budget progress per category
+- `shared/recurring.ts` — recurring entry scheduling
 - `lib/` — theme provider, backup export/import and exchange-rate cache
 - `tests/` — Vitest unit tests
 
