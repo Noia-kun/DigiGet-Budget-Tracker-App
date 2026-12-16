@@ -9,6 +9,13 @@ export type Transaction = {
   updatedAt: string;
   currency?: string;
   recurringId?: string;
+  remit?: Remit;
+};
+export type Remit = {
+  receivedCents: number;
+  receiveCurrency: string;
+  feeCents: number; // in the sending currency, already included in amountCents
+  marketRate?: number; // receiving-currency units per 1 sending-currency unit, when saved
 };
 export type Frequency = "weekly" | "biweekly" | "monthly";
 export type Recurrence = {
@@ -36,6 +43,8 @@ export type Preferences = {
   currency: string;
   reminderEnabled: boolean;
   reminderTime: string;
+  sendHome?: boolean;
+  homeCurrency?: string;
 };
 export type LedgerSnapshot = {
   transactions: Transaction[];
@@ -178,6 +187,17 @@ export const monthTotals = (items: Transaction[]) =>
   );
 
 const isKind = (v: unknown) => v === "income" || v === "expense";
+const isRemit = (v: unknown) => {
+  const r = v as Partial<Remit> | null;
+  return (
+    !!r &&
+    Number.isFinite(r.receivedCents) &&
+    typeof r.receiveCurrency === "string" &&
+    Number.isFinite(r.feeCents) &&
+    (r.marketRate === undefined ||
+      (typeof r.marketRate === "number" && Number.isFinite(r.marketRate) && r.marketRate > 0))
+  );
+};
 const isTransaction = (v: unknown) => {
   const t = v as Partial<Transaction> | null;
   return (
@@ -190,6 +210,7 @@ const isTransaction = (v: unknown) => {
     typeof t.date === "string" &&
     (t.currency === undefined || typeof t.currency === "string") &&
     (t.recurringId === undefined || typeof t.recurringId === "string") &&
+    (t.remit === undefined || isRemit(t.remit)) &&
     typeof t.updatedAt === "string"
   );
 };
@@ -271,4 +292,14 @@ export const balanceThrough = (items: Transaction[], date: Date) => {
     if (item.date.slice(0, 7) > key) return sum;
     return sum + (item.kind === "income" ? item.amountCents : -item.amountCents);
   }, 0);
+};
+
+export const SEND_HOME_ID = "send-home";
+export const SEND_HOME_CATEGORY: Category = {
+  id: SEND_HOME_ID,
+  name: "Send home",
+  kind: "expense",
+  color: "#6FA3C7",
+  icon: "arrow-up-circle-outline",
+  builtIn: true,
 };
