@@ -14,6 +14,7 @@ import {
 } from "@/components/ledger/ui";
 import { useLedger } from "@/hooks/ledger-context";
 import { budgetRows } from "@/shared/budgets";
+import { remitSummary } from "@/shared/remit";
 import {
   balanceThrough,
   formatMoney,
@@ -33,6 +34,15 @@ export default function InsightsScreen() {
   const expenseCategories = ledger.data.categories.filter(
     (cat) => cat.kind === "expense" && !cat.archived,
   );
+  const year = String(month.getFullYear());
+  const allRemits = ledger.data.transactions.filter((t) => t.remit);
+  const remit = remitSummary(
+    allRemits.filter((t) => t.date.startsWith(year)),
+    display,
+    ledger.rates,
+  );
+  const remitPct = remit.costBase ? ((remit.cost / remit.costBase) * 100).toFixed(1) : null;
+  const showRemit = !!ledger.data.preferences.sendHome || allRemits.length > 0;
   const remaining = balanceThrough(ledger.converted, month);
   const priorDate = useMemo(
     () => new Date(month.getFullYear(), month.getMonth() - 1, 1),
@@ -231,6 +241,43 @@ export default function InsightsScreen() {
             </Text>
           )}
         </View>
+        {showRemit && (
+          <View style={page.card}>
+            <Text style={page.sectionTitle}>Sent home in {year}</Text>
+            {remit.count === 0 ? (
+              <Text style={[page.subtitle, { marginTop: 8 }]}>
+                Record a transfer from Add entry to see what sending money costs you.
+              </Text>
+            ) : (
+              <View style={{ marginTop: 12, gap: 10 }}>
+                <View style={styles.cardHeader}>
+                  <Text style={page.label}>
+                    Sent · {remit.count} {remit.count === 1 ? "transfer" : "transfers"}
+                  </Text>
+                  <Text style={styles.remitValue}>{formatMoney(remit.sent, display)}</Text>
+                </View>
+                <View style={styles.cardHeader}>
+                  <Text style={page.label}>Fees</Text>
+                  <Text style={styles.remitValue}>{formatMoney(remit.fees, display)}</Text>
+                </View>
+                <View style={styles.cardHeader}>
+                  <Text style={page.label}>Estimated total cost</Text>
+                  <Text style={[styles.remitValue, { color: remit.cost > 0 ? C.coral : C.green }]}>
+                    {remit.costBase
+                      ? `${formatMoney(remit.cost, display)} · ${remitPct}%`
+                      : "Not available"}
+                  </Text>
+                </View>
+                <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>
+                  Cost is the fees plus the gap to the market rate when each transfer was saved. Market rates are approximate.
+                  {remit.unknown > 0
+                    ? ` ${remit.unknown} ${remit.unknown === 1 ? "transfer" : "transfers"} had no rate saved and ${remit.unknown === 1 ? "isn’t" : "aren’t"} counted in the cost.`
+                    : ""}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
         <View style={page.card}>
           <Text style={page.sectionTitle}>Compared with last month</Text>
           <View style={styles.compare}>
@@ -284,6 +331,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  remitValue: { color: C.ink, fontSize: 14, fontWeight: "700" },
   overview: { backgroundColor: C.green, borderRadius: 24, padding: 21 },
   balance: {
     color: "#fff",
