@@ -31,6 +31,7 @@ type Props = {
   onClose: () => void;
   onSave: (item: Transaction) => void;
   onSaveRecurring?: (rule: Omit<Recurrence, "id" | "lastRun">) => void;
+  onSendHome?: () => void;
 };
 
 export function TransactionComposer({
@@ -41,6 +42,7 @@ export function TransactionComposer({
   onClose,
   onSave,
   onSaveRecurring,
+  onSendHome,
 }: Props) {
   const [kind, setKind] = useState<TransactionKind>(editing?.kind ?? "expense");
   const [amount, setAmount] = useState(
@@ -406,6 +408,17 @@ export function TransactionComposer({
               {saved ? "Saved" : editing ? "Save changes" : "Save entry"}
             </Text>
           </Pressable>
+          {onSendHome && !editing && (
+            <Pressable
+              onPress={onSendHome}
+              accessibilityRole="button"
+              style={{ alignSelf: "center", padding: 8 }}
+            >
+              <Text style={{ color: C.green, fontWeight: "700", fontSize: 13 }}>
+                Sending money home? Record it here
+              </Text>
+            </Pressable>
+          )}
         </ScrollView>
       </View>
     </Modal>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TransactionComposer } from "@/components/ledger/TransactionComposer";
+import { SendHomeSheet } from "@/components/ledger/SendHomeSheet";
 import {
   AppHeader,
   C,
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const ledger = useLedger();
   const [month, setMonth] = useState(() => new Date());
   const [composer, setComposer] = useState(false);
+  const [sendHome, setSendHome] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   if (!ledger.ready)
     return (
@@ -192,7 +194,7 @@ export default function HomeScreen() {
           <Text style={{ color: "#fff", fontWeight: "700" }}>Add entry</Text>
         </Pressable>
       )}
-      {(composer || !!editing) && (
+      {(composer || (!!editing && !editing.remit)) && (
         <TransactionComposer
           visible
           categories={data.categories}
@@ -204,6 +206,29 @@ export default function HomeScreen() {
           }}
           onSave={(item) => ledger.saveTransaction(item)}
           onSaveRecurring={ledger.addRecurring}
+          onSendHome={
+            ledger.data.preferences.sendHome
+              ? () => {
+                  setComposer(false);
+                  setSendHome(true);
+                }
+              : undefined
+          }
+        />
+      )}
+      {(sendHome || !!editing?.remit) && (
+        <SendHomeSheet
+          visible
+          display={ledger.data.preferences.currency}
+          homeCurrency={ledger.data.preferences.homeCurrency ?? "PHP"}
+          rates={ledger.rates}
+          ratesLive={ledger.ratesUpdatedAt !== null}
+          editing={editing?.remit ? editing : null}
+          onClose={() => {
+            setSendHome(false);
+            setEditing(null);
+          }}
+          onSave={ledger.saveRemit}
         />
       )}
     </SafeAreaView>
