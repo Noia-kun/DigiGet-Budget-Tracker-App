@@ -209,6 +209,8 @@ export default function SettingsScreen() {
       },
     });
   };
+  const home = ledger.data.preferences.homeCurrency ?? "PHP";
+  const sendHomeOn = !!ledger.data.preferences.sendHome;
   if (!ledger.ready)
     return (
       <SafeAreaView style={page.root}>
@@ -491,6 +493,53 @@ export default function SettingsScreen() {
                 );
               })}
             </View>
+          )}
+        </View>
+        <View style={page.card}>
+          <View style={styles.settingRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={page.sectionTitle}>Send money home</Text>
+              <Text style={[styles.rowHint, { marginTop: 4 }]}>
+                Record transfers with the fee and exchange rate, and see what they cost.
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => ledger.updatePreferences({ sendHome: !sendHomeOn })}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: sendHomeOn }}
+              style={[styles.switch, sendHomeOn && { backgroundColor: C.green }]}
+            >
+              <View style={[styles.knob, sendHomeOn && { alignSelf: "flex-end" }]} />
+            </Pressable>
+          </View>
+          {sendHomeOn && (
+            <>
+              <Text style={styles.rowHint}>Your family’s currency</Text>
+              <View style={[styles.currencyList, { marginTop: 10, paddingBottom: 0 }]}>
+                {CURRENCIES.map((value) => (
+                  <Pressable
+                    key={value}
+                    onPress={() => ledger.updatePreferences({ homeCurrency: value })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: home === value }}
+                    style={[
+                      styles.currencyChip,
+                      home === value && { backgroundColor: C.green, borderColor: C.green },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: home === value ? "#fff" : C.ink,
+                        fontWeight: "700",
+                        fontSize: 12,
+                      }}
+                    >
+                      {value} · {currencySymbol(value)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
           )}
         </View>
         <View style={page.card}>

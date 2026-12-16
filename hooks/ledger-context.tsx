@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_PREFERENCES,
+  SEND_HOME_CATEGORY,
   type Category,
   dateKey,
   type LedgerSnapshot,
@@ -33,6 +34,7 @@ type LedgerContextValue = {
   ready: boolean;
   onboardingComplete: boolean;
   saveTransaction: (item: Transaction) => void;
+  saveRemit: (item: Transaction) => void;
   deleteTransaction: (id: string) => void;
   saveCategory: (category: Category) => void;
   archiveCategory: (id: string) => boolean;
@@ -276,6 +278,22 @@ export function LedgerProvider({ children }: PropsWithChildren) {
     },
     [writeSnapshot],
   );
+  const saveRemit = useCallback(
+    (item: Transaction) => {
+      const prior = latest.current;
+      const categories = prior.categories.some((c) => c.id === SEND_HOME_CATEGORY.id)
+        ? prior.categories.map((c) =>
+            c.id === SEND_HOME_CATEGORY.id && c.archived ? { ...c, archived: false } : c,
+          )
+        : [...prior.categories, SEND_HOME_CATEGORY];
+      const exists = prior.transactions.some((e) => e.id === item.id);
+      const transactions = exists
+        ? prior.transactions.map((e) => (e.id === item.id ? item : e))
+        : [item, ...prior.transactions];
+      void writeSnapshot({ ...prior, categories, transactions });
+    },
+    [writeSnapshot],
+  );
   const value = useMemo(
     () => ({
       restoreSnapshot,
@@ -285,6 +303,7 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       ready,
       onboardingComplete: data.onboardingComplete,
       saveTransaction,
+      saveRemit,
       deleteTransaction,
       saveCategory,
       archiveCategory,
@@ -304,6 +323,7 @@ export function LedgerProvider({ children }: PropsWithChildren) {
       ratesUpdatedAt,
       ready,
       saveTransaction,
+      saveRemit,
       deleteTransaction,
       saveCategory,
       archiveCategory,
