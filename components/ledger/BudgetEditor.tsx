@@ -58,7 +58,9 @@ export function BudgetEditor({ visible, categories, currency, limits, onClose, o
         <Text style={styles.hint}>
           Set a monthly limit for each category in {currency}. Leave it empty for no limit.
         </Text>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 30 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: 12, paddingBottom: 30 }}>
           {categories.map((c) => (
             <View key={c.id} style={styles.row}>
               <View style={[styles.dot, { backgroundColor: c.color }]} />
