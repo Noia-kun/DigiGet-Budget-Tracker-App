@@ -83,6 +83,7 @@ export default function ActivityScreen() {
       <ScrollView
         contentContainerStyle={page.content}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}  
       >
         <AppHeader />
         <View style={{ gap: 5 }}>

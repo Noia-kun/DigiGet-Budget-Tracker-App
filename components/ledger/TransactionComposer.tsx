@@ -208,6 +208,7 @@ export function TransactionComposer({
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: 17, paddingBottom: 30 }}
         >
           <View>

@@ -120,7 +120,9 @@ export function SendHomeSheet({
             <Icon name="close" size={21} color={C.ink} />
           </Pressable>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 17, paddingBottom: 30 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: 17, paddingBottom: 30 }}>
           <View>
             <Text style={styles.label}>You send</Text>
             <View style={styles.amountWrap}>
