@@ -10,6 +10,7 @@ The main experience is a dashboard with a month selector, balance/income/expense
 - **Insights:** selected-month summary, category breakdown, budgets and a comparison with last month.
 - **Budgets:** an optional monthly limit per expense category, stored with its currency and converted at read time.
 - **Recurring entries:** optional rules (weekly, every 2 weeks, monthly) stored with the ledger. Due entries are generated when the app opens or returns to the foreground, with fixed ids so they never duplicate. Rules are managed in Settings.
+- **Send money home:** an opt-in setting (family currency in Settings). Transfers are saved as expenses in the sending currency with the received amount, the fee and the market rate at save time. Cost = fee plus the gap to the market rate. Insights shows a yearly summary. Transfers saved without an up-to-date rate are excluded from cost totals.
 - **Settings:** currency, notification permission/schedule, custom categories, onboarding replay.
 - **First launch:** short skippable three-step introduction and currency choice, then an empty ledger with a clear first-entry action.
 - **Currency:** PHP is the default for new installs. Each entry stores its own currency; the Settings currency is the display currency, and amounts are converted at read time with live rates (cached, with a bundled offline fallback). Stored amounts are never converted.
@@ -48,6 +49,7 @@ Daily reminders use `expo-notifications`. Permission is requested only after the
 - `shared/ledger.ts` — types, defaults, currency/date helpers, monthly summaries
 - `shared/budgets.ts` — budget progress per category
 - `shared/recurring.ts` — recurring entry scheduling
+- `shared/remit.ts` — transfer cost calculations
 - `app.config.ts` — app identity (`com.noiakun.digiget`, scheme `digiget`)
 - `assets/images/` — icon, splash and adaptive-icon assets
 - `shared/rates.ts` — exchange-rate fallback table and conversion helpers
@@ -69,6 +71,6 @@ Daily reminders use `expo-notifications`. Permission is requested only after the
 5. ~~UI polish (Home, Activity, Settings, logo)~~ Done.
 6. ~~Category budgets~~ Done.
 7. ~~Recurring entries (rent, salary, subscriptions)~~ Done.
-8. "Send home" entries for remittances, with rate and fee tracking.
+8. ~~"Send home" entries with rate and fee tracking~~ Done.
 9. Optional biometric lock.
 10. Later: Google Play release, and accounts with sync only if needed.
